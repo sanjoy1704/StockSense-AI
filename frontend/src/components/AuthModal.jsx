@@ -28,7 +28,14 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
       }
       onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Authentication failed.');
+      const rawDetail = err.response?.data?.detail;
+      let errMsg = err.message || 'Authentication failed.';
+      if (typeof rawDetail === 'string') {
+        errMsg = rawDetail;
+      } else if (Array.isArray(rawDetail)) {
+        errMsg = rawDetail.map((item) => item?.msg || JSON.stringify(item)).join(' • ');
+      }
+      setError(errMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -141,16 +148,16 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
 
           <div>
             <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-              Email Address *
+              {mode === 'login' ? 'Email or Username *' : 'Email Address *'}
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="email"
+                type={mode === 'login' ? 'text' : 'email'}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="trader@example.com"
+                placeholder={mode === 'login' ? 'you@example.com or username' : 'trader@example.com'}
                 className="w-full pl-9 pr-3 py-2 rounded-lg bg-navy-950 border border-navy-800 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500/60 transition-colors font-mono"
               />
             </div>

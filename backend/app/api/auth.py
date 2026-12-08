@@ -1,5 +1,6 @@
 import os
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.models.entities import User
@@ -13,16 +14,19 @@ async def register(user_in: UserRegister, db: Session = Depends(get_db)):
     """
     Register a new user account with hashed password and return JWT token.
     """
-    # Check if email already registered
-    existing_email = db.query(User).filter(User.email == user_in.email).first()
+    clean_email = user_in.email.strip().lower()
+    clean_username = user_in.username.strip()
+
+    # Check if email already registered (case-insensitive)
+    existing_email = db.query(User).filter(User.email.ilike(clean_email)).first()
     if existing_email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="An account with this email address already exists."
         )
 
-    # Check if username already taken
-    existing_username = db.query(User).filter(User.username == user_in.username).first()
+    # Check if username already taken (case-insensitive)
+    existing_username = db.query(User).filter(User.username.ilike(clean_username)).first()
     if existing_username:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -32,12 +36,12 @@ async def register(user_in: UserRegister, db: Session = Depends(get_db)):
     # Hash password securely with bcrypt
     hashed_pwd = hash_password(user_in.password)
     configured_admin_email = os.getenv("ADMIN_EMAIL", "sanjoyman81@gmail.com").strip().lower()
-    is_admin_email = bool(configured_admin_email and user_in.email.strip().lower() == configured_admin_email)
+    is_admin_email = bool(configured_admin_email and clean_email == configured_admin_email)
 
     new_user = User(
-        email=user_in.email,
-        username=user_in.username,
-        full_name=user_in.full_name,
+        email=clean_email,
+        username=clean_username,
+        full_name=user_in.full_name.strip() if user_in.full_name else None,
         hashed_password=hashed_pwd,
         is_active=True,
         is_superuser=is_admin_email,
@@ -57,13 +61,16 @@ async def register(user_in: UserRegister, db: Session = Depends(get_db)):
 @router.post("/login", response_model=TokenResponse)
 async def login(credentials: UserLogin, db: Session = Depends(get_db)):
     """
-    Authenticate user and return JWT bearer token.
+    Authenticate user by email or username and return JWT bearer token.
     """
-    user = db.query(User).filter(User.email == credentials.email).first()
+    identifier = credentials.email.strip()
+    user = db.query(User).filter(
+        or_(User.email.ilike(identifier), User.username.ilike(identifier))
+    ).first()
     if not user or not verify_password(credentials.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
+            detail="Invalid email/username or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

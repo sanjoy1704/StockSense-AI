@@ -17,11 +17,15 @@ export function AuthProvider({ children }) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       // Fetch user profile
       axios
-        .get(`${API_BASE_URL}/auth/me`)
+        .get(`${API_BASE_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
         .then((res) => setUser(res.data))
-        .catch(() => {
-          // Token expired or invalid
-          logout();
+        .catch((err) => {
+          const status = err?.response?.status;
+          if (status === 401 || status === 403) {
+            logout();
+          }
         })
         .finally(() => setIsLoading(false));
     } else {

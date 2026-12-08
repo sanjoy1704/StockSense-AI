@@ -1,7 +1,7 @@
 from typing import List, Optional, Any, Union
 from pydantic import BaseModel, Field
 
-EMAIL_REGEX = r"^[\w\.-]+@[\w\.-]+\.\w+$"
+EMAIL_REGEX = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 # Health & System Schemas
 class HealthResponse(BaseModel):
@@ -129,8 +129,8 @@ class UserRegister(BaseModel):
     full_name: Optional[str] = None
 
 class UserLogin(BaseModel):
-    email: str = Field(..., pattern=EMAIL_REGEX)
-    password: str
+    email: str = Field(..., min_length=2, max_length=255, description="Email address or username")
+    password: str = Field(..., min_length=1)
 
 class UserResponse(BaseModel):
     id: int
