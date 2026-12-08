@@ -16,7 +16,17 @@ Base = declarative_base()
 
 # Retrieve configured Database URL or fallback
 DEFAULT_MYSQL_URL = "mysql+pymysql://stocksense_user:password@localhost:3306/stocksense_db"
-DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_MYSQL_URL)
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+if not DATABASE_URL:
+    if os.getenv("RENDER", "").lower() == "true" or os.getenv("ENVIRONMENT", "development") == "production":
+        db_path = os.path.join(os.path.dirname(__file__), "..", "..", "stocksense.db")
+        DATABASE_URL = f"sqlite:///{os.path.abspath(db_path)}"
+    else:
+        DATABASE_URL = DEFAULT_MYSQL_URL
+
+# Normalize Render postgres:// URLs for SQLAlchemy 2.x
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 engine = None
 SessionLocal = None

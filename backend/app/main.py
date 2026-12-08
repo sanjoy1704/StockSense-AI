@@ -2,9 +2,11 @@
 StockSense AI — FastAPI Backend Application
 Phase 8: Background Processing, Export & Production Hardening
 """
-from fastapi import FastAPI, Request
+import os
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.database.session import create_all_tables, engine
 from app.api.health import router as health_router
@@ -68,33 +70,57 @@ app.include_router(rag_router, prefix=settings.API_V1_STR)
 app.include_router(scheduler_router, prefix=settings.API_V1_STR)
 app.include_router(system_router, prefix=settings.API_V1_STR)
 
-@app.get("/")
-async def root():
-    return {
-        "service": settings.PROJECT_NAME,
-        "version": "0.8.0",
-        "phase": "Phase 8: Background Processing, Export & Production Hardening",
-        "database_connected": engine is not None,
-        "documentation": "/docs",
-        "endpoints": {
-            "health": f"{settings.API_V1_STR}/health",
-            "system_diagnostics": f"{settings.API_V1_STR}/system/status",
-            "market_overview": f"{settings.API_V1_STR}/market/overview",
-            "stocks": f"{settings.API_V1_STR}/stocks",
-            "stock_search": f"{settings.API_V1_STR}/stocks/search?q={{symbol}}",
-            "stock_detail": f"{settings.API_V1_STR}/stocks/{{symbol}}",
-            "stock_history": f"{settings.API_V1_STR}/stocks/{{symbol}}/history",
-            "news": f"{settings.API_V1_STR}/news",
-            "register": f"{settings.API_V1_STR}/auth/register",
-            "login": f"{settings.API_V1_STR}/auth/login",
-            "profile": f"{settings.API_V1_STR}/auth/me",
-            "watchlist": f"{settings.API_V1_STR}/watchlist",
-            "chat_sessions": f"{settings.API_V1_STR}/chat/sessions",
-            "chat_ask": f"{settings.API_V1_STR}/chat/ask",
-            "chat_export": f"{settings.API_V1_STR}/chat/sessions/{{id}}/export?format=markdown",
-            "scheduler_status": f"{settings.API_V1_STR}/scheduler/status"
+FRONTEND_DIST_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist")
+)
+SERVE_FRONTEND = os.getenv("SERVE_FRONTEND", "false").lower() == "true"
+INDEX_HTML_PATH = os.path.join(FRONTEND_DIST_DIR, "index.html")
+
+if SERVE_FRONTEND and os.path.isfile(INDEX_HTML_PATH):
+    assets_dir = os.path.join(FRONTEND_DIST_DIR, "assets")
+    if os.path.isdir(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/")
+    async def serve_spa_root():
+        return FileResponse(INDEX_HTML_PATH)
+
+    @app.get("/{full_path:path}")
+    async def serve_spa_fallback(full_path: str):
+        if full_path.startswith("api/") or full_path == "api":
+            raise HTTPException(status_code=404, detail="API endpoint not found")
+        candidate = os.path.join(FRONTEND_DIST_DIR, full_path)
+        if os.path.isfile(candidate):
+            return FileResponse(candidate)
+        return FileResponse(INDEX_HTML_PATH)
+else:
+    @app.get("/")
+    async def root():
+        return {
+            "service": settings.PROJECT_NAME,
+            "version": "0.8.0",
+            "phase": "Phase 8: Background Processing, Export & Production Hardening",
+            "database_connected": engine is not None,
+            "documentation": "/docs",
+            "endpoints": {
+                "health": f"{settings.API_V1_STR}/health",
+                "system_diagnostics": f"{settings.API_V1_STR}/system/status",
+                "market_overview": f"{settings.API_V1_STR}/market/overview",
+                "stocks": f"{settings.API_V1_STR}/stocks",
+                "stock_search": f"{settings.API_V1_STR}/stocks/search?q={{symbol}}",
+                "stock_detail": f"{settings.API_V1_STR}/stocks/{{symbol}}",
+                "stock_history": f"{settings.API_V1_STR}/stocks/{{symbol}}/history",
+                "news": f"{settings.API_V1_STR}/news",
+                "register": f"{settings.API_V1_STR}/auth/register",
+                "login": f"{settings.API_V1_STR}/auth/login",
+                "profile": f"{settings.API_V1_STR}/auth/me",
+                "watchlist": f"{settings.API_V1_STR}/watchlist",
+                "chat_sessions": f"{settings.API_V1_STR}/chat/sessions",
+                "chat_ask": f"{settings.API_V1_STR}/chat/ask",
+                "chat_export": f"{settings.API_V1_STR}/chat/sessions/{{id}}/export?format=markdown",
+                "scheduler_status": f"{settings.API_V1_STR}/scheduler/status"
+            }
         }
-    }
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):

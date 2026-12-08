@@ -1,0 +1,13 @@
+.git
+.gitignore
+frontend/node_modules
+frontend/dist
+backend/__pycache__
+backend/**/__pycache__
+backend/data
+backend/*.db
+backend/*.sqlite
+backend/*.sqlite3
+*.pyc
+.env
+.env.local
