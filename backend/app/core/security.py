@@ -141,18 +141,26 @@ async def get_current_admin_user(
 
 def ensure_default_admin(db: Session) -> None:
     """
-    Ensure a default administrator account exists for managing registered users.
-    Configurable via ADMIN_EMAIL, ADMIN_USERNAME, and ADMIN_PASSWORD environment variables.
+    Deactivate the legacy default admin@stocksense.ai account (unless explicitly enabled via ADMIN_EMAIL)
+    and promote/bootstrap the configured administrator email (ADMIN_EMAIL / sanjoyman81@gmail.com).
     """
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@stocksense.ai").strip()
-    admin_username = os.getenv("ADMIN_USERNAME", "admin").strip()
-    admin_password = os.getenv("ADMIN_PASSWORD", "Admin@123")
-    admin_full_name = os.getenv("ADMIN_FULL_NAME", "StockSense Administrator").strip()
+    admin_email = os.getenv("ADMIN_EMAIL", "sanjoyman81@gmail.com").strip()
+    admin_username = os.getenv("ADMIN_USERNAME", "sanjoy_admin").strip()
+    admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
+    admin_full_name = os.getenv("ADMIN_FULL_NAME", "Sanjoy Mandal").strip()
 
-    existing = db.query(User).filter(
-        (User.email == admin_email) | (User.username == admin_username)
-    ).first()
+    # Deactivate legacy local admin@stocksense.ai unless explicitly configured as ADMIN_EMAIL
+    if admin_email.lower() != "admin@stocksense.ai":
+        legacy_admin = db.query(User).filter(User.email == "admin@stocksense.ai").first()
+        if legacy_admin and (legacy_admin.is_superuser or legacy_admin.is_active):
+            legacy_admin.is_superuser = False
+            legacy_admin.is_active = False
+            db.commit()
 
+    if not admin_email:
+        return
+
+    existing = db.query(User).filter(User.email.ilike(admin_email)).first()
     if existing:
         if not existing.is_superuser or not existing.is_active:
             existing.is_superuser = True
@@ -160,13 +168,15 @@ def ensure_default_admin(db: Session) -> None:
             db.commit()
         return
 
-    admin_user = User(
-        email=admin_email,
-        username=admin_username,
-        full_name=admin_full_name,
-        hashed_password=hash_password(admin_password),
-        is_active=True,
-        is_superuser=True,
-    )
-    db.add(admin_user)
-    db.commit()
+    # Only auto-create a brand new admin row if ADMIN_PASSWORD is explicitly provided
+    if admin_password:
+        admin_user = User(
+            email=admin_email,
+            username=admin_username,
+            full_name=admin_full_name,
+            hashed_password=hash_password(admin_password),
+            is_active=True,
+            is_superuser=True,
+        )
+        db.add(admin_user)
+        db.commit()

@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.session import get_db
@@ -30,13 +31,16 @@ async def register(user_in: UserRegister, db: Session = Depends(get_db)):
 
     # Hash password securely with bcrypt
     hashed_pwd = hash_password(user_in.password)
+    configured_admin_email = os.getenv("ADMIN_EMAIL", "sanjoyman81@gmail.com").strip().lower()
+    is_admin_email = bool(configured_admin_email and user_in.email.strip().lower() == configured_admin_email)
 
     new_user = User(
         email=user_in.email,
         username=user_in.username,
         full_name=user_in.full_name,
         hashed_password=hashed_pwd,
-        is_active=True
+        is_active=True,
+        is_superuser=is_admin_email,
     )
     db.add(new_user)
     db.commit()

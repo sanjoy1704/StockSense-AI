@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from fastapi.testclient import TestClient
 from app.main import app
 from app.database.session import SessionLocal, create_all_tables
-from app.core.security import ensure_default_admin
+from app.core.security import ensure_default_admin, hash_password
 from app.models.entities import User
 
 
@@ -18,9 +18,45 @@ class TestAdminDashboard(unittest.TestCase):
         db = SessionLocal()
         try:
             ensure_default_admin(db)
+            cls.test_admin_email = f"admin_test_{os.urandom(4).hex()}@stocksense.ai"
+            cls.test_admin_uname = f"admintest_{os.urandom(4).hex()}"
+            cls.test_admin_password = "TestAdminPassword123!"
+            test_admin = User(
+                email=cls.test_admin_email,
+                username=cls.test_admin_uname,
+                full_name="Test Admin",
+                hashed_password=hash_password(cls.test_admin_password),
+                is_active=True,
+                is_superuser=True,
+            )
+            db.add(test_admin)
+            db.commit()
+            db.refresh(test_admin)
+            cls.test_admin_id = test_admin.id
         finally:
             db.close()
         cls.client = TestClient(app)
+
+    @classmethod
+    def tearDownClass(cls):
+        db = SessionLocal()
+        try:
+            u = db.query(User).filter(User.id == cls.test_admin_id).first()
+            if u:
+                db.delete(u)
+                db.commit()
+        finally:
+            db.close()
+
+    def test_legacy_default_admin_is_deactivated(self):
+        db = SessionLocal()
+        try:
+            legacy = db.query(User).filter(User.email == "admin@stocksense.ai").first()
+            if legacy:
+                self.assertFalse(legacy.is_superuser)
+                self.assertFalse(legacy.is_active)
+        finally:
+            db.close()
 
     def test_admin_users_requires_auth(self):
         res = self.client.get("/api/admin/users")
@@ -55,12 +91,10 @@ class TestAdminDashboard(unittest.TestCase):
         self.assertEqual(reg_res.status_code, 201)
         target_id = reg_res.json()["user"]["id"]
 
-        # Sign in as default administrator
-        admin_email = os.getenv("ADMIN_EMAIL", "admin@stocksense.ai")
-        admin_password = os.getenv("ADMIN_PASSWORD", "Admin@123")
+        # Sign in as test administrator
         login_res = self.client.post("/api/auth/login", json={
-            "email": admin_email,
-            "password": admin_password
+            "email": self.test_admin_email,
+            "password": self.test_admin_password
         })
         self.assertEqual(login_res.status_code, 200)
         admin_user = login_res.json()["user"]
@@ -75,7 +109,7 @@ class TestAdminDashboard(unittest.TestCase):
         self.assertGreaterEqual(data["stats"]["total_users"], 2)
         emails = [u["email"] for u in data["users"]]
         self.assertIn(target_email, emails)
-        self.assertIn(admin_email, emails)
+        self.assertIn(self.test_admin_email, emails)
 
         # Search for target registered person
         search_res = self.client.get(f"/api/admin/users?search={target_uname}", headers=admin_headers)
