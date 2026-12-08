@@ -110,9 +110,23 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-lg bg-ruby-500/10 border border-ruby-500/30 text-ruby-300 text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+            <div className="p-3 rounded-lg bg-ruby-500/10 border border-ruby-500/30 text-ruby-300 text-xs space-y-2">
+              <div className="flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+              {mode === 'login' && error.toLowerCase().includes('invalid') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setError('');
+                  }}
+                  className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2 font-medium text-left block"
+                >
+                  Account not registered yet? Create / Register Account →
+                </button>
+              )}
             </div>
           )}
 
