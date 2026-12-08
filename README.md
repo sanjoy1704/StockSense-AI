@@ -2,6 +2,8 @@
 
 An AI-powered Indian Stock Market Chatbot and Financial Terminal built for NSE and BSE securities, grounded in financial news, market data, and RAG architecture.
 
+> **Live Demo:** [https://stocksense-ai-qd0n.onrender.com/](https://stocksense-ai-qd0n.onrender.com/)  
+> **Repository:** [https://github.com/sanjoy1704/StockSense-AI](https://github.com/sanjoy1704/StockSense-AI)  
 > **Current Implementation:** PHASE 8 COMPLETE (Background Processing, Export & Production Hardening)  
 > **Notice:** Market data is ingested via `yfinance` with TradingView Lightweight Charts. The system features a complete Retrieval-Augmented Generation (RAG) architecture combining 384-dimensional FAISS vector retrieval, FinBERT sentiment evidence, real-time yfinance market quotes, an authoritative 7-section financial synthesis engine, APScheduler background synchronization, and institutional Markdown/JSON research report export.
 
