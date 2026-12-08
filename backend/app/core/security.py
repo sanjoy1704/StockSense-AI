@@ -125,3 +125,48 @@ async def get_optional_current_user(
         return await get_current_user(credentials, db)
     except HTTPException:
         return None
+
+async def get_current_admin_user(
+    current_user: User = Depends(get_current_user)
+) -> User:
+    """
+    FastAPI dependency ensuring the authenticated user has admin (superuser) privileges.
+    """
+    if not current_user.is_superuser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access required."
+        )
+    return current_user
+
+def ensure_default_admin(db: Session) -> None:
+    """
+    Ensure a default administrator account exists for managing registered users.
+    Configurable via ADMIN_EMAIL, ADMIN_USERNAME, and ADMIN_PASSWORD environment variables.
+    """
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@stocksense.ai").strip()
+    admin_username = os.getenv("ADMIN_USERNAME", "admin").strip()
+    admin_password = os.getenv("ADMIN_PASSWORD", "Admin@123")
+    admin_full_name = os.getenv("ADMIN_FULL_NAME", "StockSense Administrator").strip()
+
+    existing = db.query(User).filter(
+        (User.email == admin_email) | (User.username == admin_username)
+    ).first()
+
+    if existing:
+        if not existing.is_superuser or not existing.is_active:
+            existing.is_superuser = True
+            existing.is_active = True
+            db.commit()
+        return
+
+    admin_user = User(
+        email=admin_email,
+        username=admin_username,
+        full_name=admin_full_name,
+        hashed_password=hash_password(admin_password),
+        is_active=True,
+        is_superuser=True,
+    )
+    db.add(admin_user)
+    db.commit()

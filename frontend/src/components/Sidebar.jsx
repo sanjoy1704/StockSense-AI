@@ -7,7 +7,8 @@ import {
   Bot, 
   SlidersHorizontal,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Shield
 } from 'lucide-react';
 
 export default function Sidebar({ activeTab, setActiveTab, watchlistCount = 0 }) {
@@ -17,6 +18,7 @@ export default function Sidebar({ activeTab, setActiveTab, watchlistCount = 0 })
     { id: 'watchlist', label: 'Watchlist', icon: Star, badge: watchlistCount > 0 ? String(watchlistCount) : null },
     { id: 'news', label: 'Market News', icon: Newspaper },
     { id: 'assistant', label: 'AI Assistant', icon: Bot, badge: 'Phase 8' },
+    { id: 'admin', label: 'Admin Dashboard', icon: Shield, badge: 'Admin' },
     { id: 'settings', label: 'Terminal Settings', icon: SlidersHorizontal },
   ];
 

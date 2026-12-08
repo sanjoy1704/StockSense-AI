@@ -233,6 +233,21 @@ export const stockSenseApi = {
     const res = await apiClient.get('/system/status');
     return res.data;
   },
+
+  // Admin Dashboard Endpoints
+  async getAdminUsers(search = '', status = 'all') {
+    const params = new URLSearchParams();
+    if (search && search.trim()) params.set('search', search.trim());
+    if (status && status !== 'all') params.set('status', status);
+    const qs = params.toString();
+    const res = await apiClient.get(qs ? `/admin/users?${qs}` : '/admin/users');
+    return res.data;
+  },
+
+  async updateAdminUser(userId, payload) {
+    const res = await apiClient.patch(`/admin/users/${userId}`, payload);
+    return res.data;
+  },
 };
 
 export default stockSenseApi;

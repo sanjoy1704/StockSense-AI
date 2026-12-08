@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const AuthContext = createContext();
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -66,6 +66,7 @@ export function AuthProvider({ children }) {
         user,
         token,
         isAuthenticated: !!user,
+        isAdmin: Boolean(user?.is_superuser),
         isLoading,
         login,
         register,

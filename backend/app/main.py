@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
-from app.database.session import create_all_tables, engine
+from app.core.security import ensure_default_admin
+from app.database.session import create_all_tables, engine, SessionLocal
 from app.api.health import router as health_router
 from app.api.market import router as market_router
 from app.api.stocks import router as stocks_router
@@ -20,6 +21,7 @@ from app.api.ai import router as ai_router
 from app.api.rag import router as rag_router
 from app.api.scheduler import router as scheduler_router
 from app.api.system import router as system_router
+from app.api.admin import router as admin_router
 from app.services.scheduler_service import scheduler_service
 
 app = FastAPI(
@@ -43,6 +45,15 @@ app.add_middleware(
 @app.on_event("startup")
 def on_startup():
     create_all_tables()
+    if SessionLocal is not None:
+        db = SessionLocal()
+        try:
+            ensure_default_admin(db)
+        except Exception as e:
+            import logging
+            logging.getLogger("uvicorn").warning(f"Admin bootstrap note: {e}")
+        finally:
+            db.close()
     try:
         scheduler_service.start(add_default_jobs=True)
     except Exception as e:
@@ -69,6 +80,7 @@ app.include_router(ai_router, prefix=settings.API_V1_STR)
 app.include_router(rag_router, prefix=settings.API_V1_STR)
 app.include_router(scheduler_router, prefix=settings.API_V1_STR)
 app.include_router(system_router, prefix=settings.API_V1_STR)
+app.include_router(admin_router, prefix=settings.API_V1_STR)
 
 FRONTEND_DIST_DIR = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist")

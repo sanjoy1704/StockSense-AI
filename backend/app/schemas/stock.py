@@ -138,10 +138,41 @@ class UserResponse(BaseModel):
     username: str
     full_name: Optional[str] = None
     is_active: bool
+    is_superuser: bool = False
     created_at: Optional[Any] = None
 
     class Config:
         from_attributes = True
+
+class AdminUserItem(BaseModel):
+    id: int
+    email: str
+    username: str
+    full_name: Optional[str] = None
+    is_active: bool
+    is_superuser: bool = False
+    created_at: Optional[Any] = None
+    watchlist_count: int = 0
+    chat_sessions_count: int = 0
+
+    class Config:
+        from_attributes = True
+
+class AdminUsersStats(BaseModel):
+    total_users: int
+    active_users: int
+    inactive_users: int
+    admin_users: int
+    new_last_7_days: int
+
+class AdminUsersListResponse(BaseModel):
+    stats: AdminUsersStats
+    count: int
+    users: List[AdminUserItem]
+
+class AdminUserUpdateRequest(BaseModel):
+    is_active: Optional[bool] = None
+    is_superuser: Optional[bool] = None
 
 class TokenResponse(BaseModel):
     access_token: str

@@ -8,6 +8,7 @@ import WatchlistView from './components/WatchlistView';
 import NewsSection from './components/NewsSection';
 import AIAssistant from './components/AIAssistant';
 import TerminalSettings from './components/TerminalSettings';
+import AdminDashboard from './components/AdminDashboard';
 import AuthModal from './components/AuthModal';
 import LoadingState from './components/LoadingState';
 import ErrorState from './components/ErrorState';
@@ -342,6 +343,13 @@ export default function App() {
                   onSelectSymbol={(sym) => handleSelectStock(sym)}
                 />
               </div>
+
+              {/* Tab: Admin Dashboard */}
+              {activeTab === 'admin' && (
+                <div className="animate-fade-in">
+                  <AdminDashboard onOpenAuth={() => setIsAuthModalOpen(true)} />
+                </div>
+              )}
 
               {/* Tab: Settings */}
               {activeTab === 'settings' && (
